@@ -1,5 +1,6 @@
 import defaults from './defaults.js';
 import TPL from './templates.js';
+import { homeCss, homeBody, homeJs } from './home.js';
 const tpl = (n) => TPL[n];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -25,12 +26,10 @@ const inr = (n) => '₹' + new Intl.NumberFormat('en-IN').format(n);
 function orgSchema(c, b) {
   const S = c.settings, g = S.geo || {}, seo = S.seo || {}, br = S.brand || {};
   const addr = g.street || g.city || g.region || g.postal;
-  const prices = (c.plans || []).map((p) => p.price_once).filter(Boolean);
   return {
     '@type': addr ? ['ProfessionalService', 'LocalBusiness'] : ['ProfessionalService', 'Organization'],
     '@id': b + '/#org', name: g.name || 'Studio', url: b + '/', logo: b + '/apple-touch-icon.png', image: seo.ogImage || b + '/og.jpg',
     description: seo.llmsIntro || seo.description, email: br.email, telephone: g.phone,
-    priceRange: prices.length ? `${inr(Math.min(...prices))}–${inr(Math.max(...prices))}+` : undefined,
     address: addr ? { '@type': 'PostalAddress', streetAddress: g.street, addressLocality: g.city, addressRegion: g.region, postalCode: g.postal, addressCountry: g.country } : undefined,
     geo: g.lat && g.lng ? { '@type': 'GeoCoordinates', latitude: +g.lat, longitude: +g.lng } : undefined,
     openingHours: g.hours, areaServed: (g.areas || []).map((n) => ({ '@type': 'Place', name: n })),
@@ -64,7 +63,7 @@ function seoHead(c, b, o = {}) {
 function homeLd(c, b) {
   const g = [orgSchema(c, b), { '@type': 'WebSite', '@id': b + '/#website', url: b + '/', name: c.settings.geo.name, inLanguage: 'en-IN', publisher: { '@id': b + '/#org' } }];
   if ((c.faqs || []).length) g.push({ '@type': 'FAQPage', mainEntity: c.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
-  g.push({ '@type': 'OfferCatalog', name: 'Plans', itemListElement: (c.plans || []).filter((p) => p.price_once).map((p) => ({ '@type': 'Offer', name: p.name, description: p.tagline, price: p.price_once, priceCurrency: 'INR', seller: { '@id': b + '/#org' } })) });
+  if ((c.offers || []).length) g.push({ '@type': 'OfferCatalog', name: 'Services', itemListElement: c.offers.map((o) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: o.title, description: o.desc }, seller: { '@id': b + '/#org' } })) });
   return ld({ '@context': 'https://schema.org', '@graph': g });
 }
 
@@ -75,12 +74,15 @@ function themeCss(T = {}) {
   return v.length ? `<style>:root{${v.join(';')}}</style>` : '';
 }
 
+const gfont = (n) => String(n || '').replace(/[^A-Za-z0-9 ]/g, '').trim();
 function renderHome(c, req) {
-  const b = baseUrl(c, req), S = c.settings, mo = S.motion || {};
-  const data = JSON.stringify(c).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const hero = /^(https?:\/\/|\/)[^\s"'()<>]+$/.test(mo.heroImage || '') ? `<style>#mir .bi{background-image:url("${mo.heroImage}")!important}</style>` : '';
-  const head = seoHead(c, b, { path: '/' }) + '\n' + homeLd(c, b) + hero + (S.seo.customHead || '');
-  return tpl('index.html').replace('<!--SEO-->', () => head).replace(/\/\*DEF\*\/.*?\/\*END\*\//s, () => data);
+  const b = baseUrl(c, req), S = c.settings, T = S.theme || {};
+  const fams = [...new Set([gfont(T.fontHead || 'Onest'), gfont(T.fontBody || 'Onest')].filter(Boolean))];
+  const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?${fams.map((f) => 'family=' + f.replace(/ /g, '+') + ':wght@400;500;600;700').join('&')}&display=swap" rel="stylesheet">`;
+  const vars = `<style>:root{--bg:#0a0a0a;--card:#111111;--surf:#171717;--line:#242424;--txt:#F2F2F2;--acc:#FF5A1F;--acc-rgb:255,90,31;--fh:'${gfont(T.fontHead || 'Onest')}';--fb:'${gfont(T.fontBody || 'Onest')}'}</style>`;
+  return `<!DOCTYPE html><html lang="en-IN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+${seoHead(c, b, { path: '/' })}
+${fonts}${vars}${themeCss(T)}${homeLd(c, b)}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${homeCss}${S.seo.customHead || ''}</head><body>${homeBody(c, /^(localhost|127\.0\.0\.1)$/.test(new URL(req.url).hostname))}${homeJs(c)}</body></html>`;
 }
 
 const mdLite = (t, vars) => {
@@ -111,7 +113,7 @@ function renderPost(c, req, p, others) {
   const main = `<main class="w"><div class="crumb"><a href="/">Home</a> / <a href="/blog">Journal</a></div>
 <article><div style="padding-top:1.5rem"><span class="tag">${esc(p.tag)}</span></div><h1 style="margin-top:1rem">${esc(p.title)}</h1><div class="meta">${fmtDate(p.published_at)} · ${p.read_min} min read · By ${esc(name)}</div>
 ${p.body}</article>
-<div class="cta"><h2>Want help with this?</h2><p>Book a free 30-minute intro call or see our transparent plans in INR.</p><div class="row"><a class="btn g" href="/book.html">Book a call</a><a class="btn" href="/#pricing">See pricing</a></div></div>
+<div class="cta"><h2>Want help with this?</h2><p>Book a free 30-minute intro call.</p><div class="row"><a class="btn g" href="/book.html">Book a call</a><a class="btn" href="/#services">See services</a></div></div>
 ${more ? `<h2 style="margin-top:0">Keep reading</h2><div class="grid" style="padding-top:1rem">${more}</div>` : ''}</main>`;
   const art = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'BlogPosting', headline: p.title, description: p.description, datePublished: p.published_at, dateModified: new Date(p.updated_at || p.published_at).toISOString().slice(0, 10), inLanguage: 'en-IN', mainEntityOfPage: b + url, author: { '@id': b + '/#org' }, publisher: { '@id': b + '/#org' } },

@@ -37,8 +37,7 @@ export async function serveSeo(f, { request, env }) {
       return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${u.map((x) => `  <url><loc>${b}${x[0]}</loc><lastmod>${x[1]}</lastmod><priority>${x[2]}</priority></url>`).join('\n')}\n</urlset>\n`, { headers: H('application/xml; charset=utf-8') });
     }
     const loc = [g.street, g.city, g.region, g.postal, g.country].filter(Boolean).join(', ');
-    const L = [`# ${g.name}`, '', `> ${S.seo.llmsIntro || S.seo.description}`, '', '## Services', ...(c.services || []).map((s) => `- ${s.title}: ${s.desc}`), '',
-      '## Plans', ...(c.plans || []).map((p) => `- ${p.name}: ${p.price_once ? R.inr(p.price_once) : 'Custom'} — ${p.tagline}`), '',
+    const L = [`# ${g.name}`, '', `> ${S.seo.llmsIntro || S.seo.description}`, '', '## Services', ...(c.offers || []).map((o) => `- ${o.title}: ${o.desc}`), '',
       '## FAQ', ...(c.faqs || []).map((q) => `- ${q.q} ${q.a}`), '', '## Articles', ...posts.map((p) => `- [${p.title}](${b}/blog/${p.slug}): ${p.description}`), '',
       '## Contact', `- Email: ${S.brand.email}`, g.phone ? `- Phone: ${g.phone}` : '', loc ? `- Location: ${loc}` : '', (g.areas || []).length ? `- Areas served: ${g.areas.join(', ')}` : '', `- Website: ${b}/`, `- Book a call: ${b}/book`, ''];
     return new Response(L.join('\n'), { headers: H('text/plain; charset=utf-8') });
