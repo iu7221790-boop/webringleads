@@ -19,7 +19,7 @@
     'float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}',
     'mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}',
     'void main(){',
-    ' vec2 f=gl_FragCoord.xy;vec3 O=vec3(1.,.39,.125);vec3 col=vec3(0.);',
+    ' vec2 f=gl_FragCoord.xy;vec3 O=vec3(.957,.702,.102);vec3 col=vec3(0.);',
     ' float cell=46.*S;vec2 uv=f/cell;vec2 r=vec2(1.,1.7320508),h=r*.5;',
     ' vec2 a=mod(uv,r)-h,b=mod(uv-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;',
     ' float e=.5-max(dot(abs(g),normalize(r)),abs(g.x));float line=1.-smoothstep(0.,1.4/cell,e);',
@@ -41,7 +41,7 @@
     '  vec2 qn=f-n;col+=mix(vec3(.7),O,p)*(1.-smoothstep(0.,1.5*S,abs(sdHex(qn,15.*S))-.6*S))*(.75+p);',
     '  col+=mix(vec3(1.),O,p)*(.06+.6*p)*exp(-length(qn)/(18.*S));}',
     ' float bot=smoothstep(0.,.12,f.y/R.y);',
-    ' gl_FragColor=vec4(vec3(.039)+col*bot,1.);}'
+    ' gl_FragColor=vec4(vec3(.059,.09,.188)+col*bot,1.);}'
   ].join('\n'));
 
   var PT = prog([
@@ -49,7 +49,7 @@
     'void main(){vec2 p=a.xy/R*2.-1.;p.y=-p.y;gl_Position=vec4(p,0.,1.);gl_PointSize=(2.6+a.z*2.6)*S;t=a.z;al=a.w;}'
   ].join('\n'), [
     'precision mediump float;varying float t,al;',
-    'void main(){float d=length(gl_PointCoord-.5);float m=smoothstep(.5,0.,d);vec3 c=mix(vec3(.86,.83,.8),vec3(1.,.5,.2),t);gl_FragColor=vec4(c*m*al,m*al);}'
+    'void main(){float d=length(gl_PointCoord-.5);float m=smoothstep(.5,0.,d);vec3 c=mix(vec3(.86,.85,.8),vec3(1.,.8,.3),t);gl_FragColor=vec4(c*m*al,m*al);}'
   ].join('\n'));
 
   var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
